@@ -1,0 +1,1532 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Spelling Bee Quiz</title>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --honey: #F59E0B;
+    --honey-dark: #D97706;
+    --honey-light: #FEF3C7;
+    --black: #1C1917;
+    --stripe: #292524;
+    --correct: #10B981;
+    --wrong: #EF4444;
+    --sky: #0EA5E9;
+    --purple: #8B5CF6;
+    --bg: #FFFBEB;
+    --card: #FFFFFF;
+    --text: #1C1917;
+    --muted: #78716C;
+    --border: #E7E5E4;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--bg);
+    min-height: 100vh;
+    color: var(--text);
+    overflow-x: hidden;
+  }
+
+  /* ── honeycomb background ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='100'%3E%3Cpath d='M28 66L0 50V17L28 0l28 17v33zM28 100L0 83V67l28 17 28-17v16z' fill='none' stroke='%23F59E0B' stroke-opacity='.07' stroke-width='1'/%3E%3C/svg%3E");
+    pointer-events: none;
+  }
+
+  .app { position: relative; z-index: 1; max-width: 780px; margin: 0 auto; padding: 20px 16px 60px; }
+
+  /* ── header ── */
+  .header {
+    text-align: center;
+    padding: 28px 0 20px;
+  }
+  .bee-logo {
+    font-size: 52px; line-height: 1;
+    animation: wiggle 3s ease-in-out infinite;
+  }
+  @keyframes wiggle {
+    0%,100%{transform:rotate(-4deg)} 50%{transform:rotate(4deg)}
+  }
+  h1 {
+    font-family: 'Fredoka One', cursive;
+    font-size: clamp(28px, 6vw, 44px);
+    color: var(--honey-dark);
+    letter-spacing: 1px;
+    margin-top: 6px;
+  }
+  .subtitle {
+    font-size: 14px; color: var(--muted); margin-top: 4px; font-weight: 600;
+  }
+
+  /* ── grade selector ── */
+  #grade-screen { animation: fadeUp .5s ease both; }
+  @keyframes fadeUp {
+    from { opacity:0; transform:translateY(20px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+
+  .grade-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-top: 28px;
+  }
+  .grade-btn {
+    background: var(--card);
+    border: 2.5px solid var(--border);
+    border-radius: 18px;
+    padding: 22px 16px;
+    cursor: pointer;
+    transition: all .2s;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .grade-btn:hover { border-color: var(--honey); transform: translateY(-3px); box-shadow: 0 8px 24px rgba(245,158,11,.18); }
+  .grade-btn .badge {
+    display: inline-block;
+    background: var(--honey-light);
+    color: var(--honey-dark);
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 10px;
+    margin-bottom: 8px;
+    letter-spacing: .5px;
+    text-transform: uppercase;
+  }
+  .grade-btn .badge.purple { background:#EDE9FE; color:#7C3AED; }
+  .grade-btn .badge.sky    { background:#E0F2FE; color:#0369A1; }
+  .grade-btn .badge.green  { background:#D1FAE5; color:#065F46; }
+  .grade-btn .label { font-family:'Fredoka One',cursive; font-size:20px; color:var(--text); }
+  .grade-btn .count { font-size:12px; color:var(--muted); margin-top:4px; font-weight:700; }
+
+  /* ── Final Preparation button ── */
+  .final-prep-btn {
+    grid-column: 1 / -1;
+    background: linear-gradient(135deg, #1C1917 0%, #292524 50%, #1C1917 100%);
+    border: 2.5px solid var(--honey);
+    border-radius: 20px;
+    padding: 26px 20px;
+    cursor: pointer;
+    transition: all .22s;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .final-prep-btn::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg,
+      transparent 0%, rgba(245,158,11,.07) 30%,
+      rgba(245,158,11,.14) 50%, rgba(245,158,11,.07) 70%, transparent 100%);
+    animation: shimmer 3s ease infinite;
+  }
+  @keyframes shimmer {
+    0%   { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+  }
+  .final-prep-btn:hover {
+    border-color: var(--honey-dark);
+    transform: translateY(-3px);
+    box-shadow: 0 10px 32px rgba(245,158,11,.35);
+  }
+  .final-prep-btn .fp-badge {
+    display: inline-block;
+    background: linear-gradient(135deg,var(--honey),var(--honey-dark));
+    color: #fff;
+    border-radius: 999px;
+    font-size: 11px; font-weight: 800;
+    padding: 4px 14px; margin-bottom: 10px;
+    letter-spacing: .8px; text-transform: uppercase;
+    box-shadow: 0 2px 8px rgba(245,158,11,.4);
+  }
+  .final-prep-btn .fp-label {
+    font-family: 'Fredoka One', cursive;
+    font-size: 26px; color: var(--honey);
+    display: block; margin-bottom: 6px;
+  }
+  .final-prep-btn .fp-desc {
+    font-size: 13px; color: #A8A29E;
+    font-weight: 700; line-height: 1.5;
+  }
+  .final-prep-btn .fp-pills {
+    display: flex; flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px; margin-top: 12px;
+  }
+  .fp-pill {
+    background: rgba(245,158,11,.12);
+    border: 1px solid rgba(245,158,11,.3);
+    color: var(--honey);
+    border-radius: 999px;
+    font-size: 11px; font-weight: 800;
+    padding: 3px 11px; letter-spacing: .4px;
+  }
+
+  /* ── hud bar ── */
+  .hud {
+    display: flex;
+    gap: 10px;
+    margin: 18px 0 14px;
+    flex-wrap: wrap;
+  }
+  .hud-pill {
+    flex: 1; min-width: 80px;
+    background: var(--card);
+    border-radius: 14px;
+    border: 2px solid var(--border);
+    padding: 10px 14px;
+    text-align: center;
+  }
+  .hud-pill .val {
+    font-family:'Fredoka One',cursive;
+    font-size: 26px;
+    line-height: 1;
+  }
+  .hud-pill .lbl { font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; }
+  .score-pill .val { color: var(--honey-dark); }
+  .streak-pill .val { color: var(--purple); }
+  .round-pill .val  { color: var(--sky); }
+  .progress-pill { flex: 2; min-width: 160px; display:flex; flex-direction:column; justify-content:center; }
+  .prog-bar { height: 10px; background: var(--border); border-radius: 999px; margin-top:6px; overflow:hidden; }
+  .prog-fill { height:100%; background: linear-gradient(90deg,var(--honey),var(--honey-dark)); border-radius:999px; transition: width .4s ease; }
+
+  /* ── quiz card ── */
+  #quiz-screen { animation: fadeUp .4s ease both; }
+  .card {
+    background: var(--card);
+    border-radius: 24px;
+    border: 2.5px solid var(--border);
+    padding: 30px 28px 24px;
+    box-shadow: 0 4px 30px rgba(0,0,0,.06);
+    position: relative;
+  }
+
+  .word-num {
+    font-size: 12px; font-weight: 800; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .8px;
+    margin-bottom: 14px;
+  }
+
+  /* retry badge */
+  .retry-badge {
+    display: inline-block;
+    background: #FFF7ED; color: #C2410C;
+    border: 1.5px solid #FED7AA;
+    border-radius: 999px;
+    font-size: 11px; font-weight: 800;
+    padding: 3px 11px; margin-bottom: 10px;
+    letter-spacing: .4px;
+  }
+
+  /* source tag shown in Final Prep mode */
+  .source-tag {
+    display: inline-block;
+    border-radius: 999px;
+    font-size: 11px; font-weight: 800;
+    padding: 3px 11px; margin-bottom: 10px;
+    margin-left: 6px;
+    letter-spacing: .4px;
+  }
+  /* home pill button on quiz screen */
+  .home-pill-btn {
+    background: transparent;
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .15s;
+  }
+  .home-pill-btn:hover { border-color: var(--honey); color: var(--honey-dark); }
+
+  /* next word button shown on wrong answer */
+  .next-word-btn {
+    margin-top: 12px;
+    background: var(--honey);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    padding: 10px 24px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    font-family: 'Nunito', sans-serif;
+    transition: background .15s;
+  }
+  .next-word-btn:hover { background: var(--honey-dark); }
+
+  /* summary buttons row */
+  .summary-btn-row {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 4px;
+  }
+  .summary-btn-row .back-btn {
+    background: var(--card);
+    color: var(--muted);
+    border: 2px solid var(--border);
+  }
+  .summary-btn-row .back-btn:hover { border-color: var(--honey); color: var(--honey-dark); }
+
+  .source-tag.g7  { background:#FEF3C7; color:#B45309; border:1.5px solid #FCD34D; }
+  .source-tag.g8  { background:#FEE2E2; color:#B91C1C; border:1.5px solid #FCA5A5; }
+  .source-tag.two { background:#EDE9FE; color:#6D28D9; border:1.5px solid #C4B5FD; }
+  .source-tag.thr { background:#E0F2FE; color:#0369A1; border:1.5px solid #7DD3FC; }
+
+  .speak-area {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+
+  .speak-btn {
+    width: 62px; height: 62px; border-radius: 50%;
+    background: linear-gradient(135deg,var(--honey),var(--honey-dark));
+    border: none; cursor: pointer;
+    display: flex; align-items:center; justify-content:center;
+    font-size: 26px;
+    box-shadow: 0 4px 16px rgba(245,158,11,.35);
+    transition: transform .15s, box-shadow .15s;
+    flex-shrink: 0;
+  }
+  .speak-btn:hover { transform: scale(1.08); box-shadow: 0 6px 20px rgba(245,158,11,.45); }
+  .speak-btn:active { transform: scale(.96); }
+  .speak-btn.speaking { animation: pulse-gold 1s ease infinite; }
+  @keyframes pulse-gold {
+    0%,100%{box-shadow:0 4px 16px rgba(245,158,11,.35)}
+    50%{box-shadow:0 4px 28px rgba(245,158,11,.7)}
+  }
+
+  .speak-info { flex: 1; }
+  .speak-info .hint { font-size:13px; color:var(--muted); font-weight:700; }
+  .speak-info .say-word { font-size: 13px; color: var(--muted); margin-top: 3px; }
+
+  /* accent toggle */
+  .accent-row {
+    display: flex; gap: 8px; margin-bottom: 20px;
+  }
+  .accent-btn {
+    flex: 1; padding: 8px; border-radius: 10px;
+    border: 2px solid var(--border);
+    background: var(--bg); cursor: pointer;
+    font-family: 'Nunito',sans-serif; font-size:13px; font-weight:800;
+    color: var(--muted); transition: all .18s;
+  }
+  .accent-btn.active {
+    border-color: var(--honey); background: var(--honey-light); color: var(--honey-dark);
+  }
+
+  /* input */
+  .input-row { display:flex; gap: 10px; }
+  #spell-input {
+    flex: 1;
+    padding: 14px 18px;
+    border-radius: 14px;
+    border: 2.5px solid var(--border);
+    font-family: 'Nunito',sans-serif;
+    font-size: 18px; font-weight: 700;
+    background: var(--bg);
+    color: var(--text);
+    outline: none;
+    transition: border-color .2s;
+    text-transform: lowercase;
+    letter-spacing: .5px;
+  }
+  #spell-input:focus { border-color: var(--honey); }
+  #spell-input.correct-flash { border-color: var(--correct); background: #ECFDF5; }
+  #spell-input.wrong-flash   { border-color: var(--wrong);   background: #FEF2F2; }
+
+  .submit-btn {
+    padding: 14px 22px;
+    border-radius: 14px;
+    background: linear-gradient(135deg,var(--honey),var(--honey-dark));
+    color: #fff; border: none; cursor: pointer;
+    font-family:'Fredoka One',cursive; font-size:17px;
+    letter-spacing:.5px;
+    box-shadow: 0 3px 12px rgba(245,158,11,.3);
+    transition: all .15s;
+    white-space: nowrap;
+  }
+  .submit-btn:hover { transform:translateY(-2px); box-shadow:0 6px 18px rgba(245,158,11,.4); }
+  .submit-btn:active { transform:translateY(0); }
+
+  /* feedback */
+  #feedback {
+    margin-top: 18px;
+    border-radius: 14px;
+    padding: 16px 18px;
+    font-size: 15px; font-weight: 700;
+    display: none;
+    animation: popIn .3s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  @keyframes popIn {
+    from{opacity:0;transform:scale(.92)} to{opacity:1;transform:scale(1)}
+  }
+  .feedback-correct { background:#ECFDF5; border:2px solid #6EE7B7; color:#065F46; }
+  .feedback-wrong   { background:#FEF2F2; border:2px solid #FCA5A5; color:#991B1B; }
+  .correct-word     { font-size:19px; font-family:'Fredoka One',cursive; letter-spacing:1px; color:var(--wrong); }
+
+  /* streak banner */
+  #streak-banner {
+    text-align:center; padding: 10px;
+    font-family:'Fredoka One',cursive; font-size:22px;
+    color: var(--purple);
+    display:none;
+    animation: bounceIn .4s cubic-bezier(.34,1.56,.64,1) both;
+  }
+  @keyframes bounceIn {
+    from{opacity:0;transform:scale(.5)} to{opacity:1;transform:scale(1)}
+  }
+
+  /* ── round summary ── */
+  #summary-screen { animation: fadeUp .5s ease both; }
+  .summary-card {
+    background: var(--card);
+    border-radius: 24px;
+    border: 2.5px solid var(--border);
+    padding: 34px 28px;
+    text-align: center;
+    box-shadow: 0 4px 30px rgba(0,0,0,.07);
+  }
+  .trophy { font-size: 64px; margin-bottom: 10px; }
+  .summary-card h2 { font-family:'Fredoka One',cursive; font-size:30px; color:var(--honey-dark); }
+  .summary-stats {
+    display: grid; grid-template-columns: repeat(3,1fr);
+    gap: 12px; margin: 22px 0;
+  }
+  .stat-box {
+    background: var(--bg); border-radius: 14px; padding: 14px 8px;
+    border: 2px solid var(--border);
+  }
+  .stat-box .sv { font-family:'Fredoka One',cursive; font-size:30px; }
+  .stat-box .sl { font-size:11px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; }
+
+  .missed-list { text-align:left; margin-top: 18px; }
+  .missed-list h3 { font-size:14px; font-weight:800; color:var(--muted); text-transform:uppercase; letter-spacing:.5px; margin-bottom:10px; }
+  .missed-word {
+    display:inline-block; margin:4px 6px 4px 0;
+    background:#FEF2F2; color:var(--wrong);
+    border:1.5px solid #FCA5A5;
+    border-radius:999px; padding:4px 12px;
+    font-size:14px; font-weight:700;
+  }
+
+  .next-round-btn {
+    margin-top: 22px;
+    padding: 16px 36px;
+    border-radius: 999px;
+    background: linear-gradient(135deg,var(--honey),var(--honey-dark));
+    color:#fff; border:none; cursor:pointer;
+    font-family:'Fredoka One',cursive; font-size:20px;
+    letter-spacing:.5px;
+    box-shadow: 0 4px 18px rgba(245,158,11,.35);
+    transition: all .15s;
+  }
+  .next-round-btn:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(245,158,11,.45); }
+
+  .back-btn {
+    margin-top:12px; background:none; border:none; cursor:pointer;
+    font-family:'Nunito',sans-serif; font-size:14px; font-weight:700;
+    color:var(--muted); text-decoration:underline;
+  }
+
+  /* confetti */
+  .confetti-piece {
+    position:fixed; width:10px; height:10px; z-index:999;
+    animation: confettiFall linear forwards;
+    border-radius: 2px;
+  }
+  @keyframes confettiFall {
+    0%   { transform: translateY(-20px) rotate(0deg); opacity:1; }
+    100% { transform: translateY(110vh) rotate(720deg); opacity:0; }
+  }
+
+  /* ── particles for correct ── */
+  .spark {
+    position:absolute; pointer-events:none; z-index:10;
+    width:8px; height:8px; border-radius:50%;
+    animation: sparkFly .6s ease forwards;
+  }
+  @keyframes sparkFly {
+    from{opacity:1;transform:translate(0,0) scale(1)}
+    to{opacity:0;transform:var(--tx) scale(0)}
+  }
+
+  .hidden { display:none !important; }
+
+  /* mobile */
+  @media(max-width:480px){
+    .grade-grid { grid-template-columns:1fr; }
+    .summary-stats { grid-template-columns:1fr 1fr; }
+    .card { padding:22px 16px 18px; }
+    .speak-btn { width:52px; height:52px; font-size:22px; }
+    h1 { font-size:28px; }
+  }
+
+  /* ── Tab nav ── */
+  .tab-nav {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 22px;
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 5px;
+  }
+  .tab-btn {
+    flex: 1;
+    padding: 9px 0;
+    border: none;
+    border-radius: 12px;
+    background: transparent;
+    font-family: 'Nunito', sans-serif;
+    font-size: 14px;
+    font-weight: 800;
+    color: var(--muted);
+    cursor: pointer;
+    transition: all .18s;
+  }
+  .tab-btn.active {
+    background: var(--honey);
+    color: #fff;
+    box-shadow: 0 2px 8px rgba(245,158,11,.35);
+  }
+
+  /* ── Home progress summary ── */
+  .home-progress {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 20px;
+    padding: 20px;
+    margin-bottom: 18px;
+  }
+  .home-progress h3 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 18px;
+    color: var(--honey-dark);
+    margin-bottom: 14px;
+    text-align: center;
+  }
+  .progress-rows { display: flex; flex-direction: column; gap: 10px; }
+  .progress-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .pr-label {
+    width: 100px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text);
+    flex-shrink: 0;
+  }
+  .pr-bar-wrap {
+    flex: 1;
+    background: var(--border);
+    border-radius: 999px;
+    height: 10px;
+    overflow: hidden;
+  }
+  .pr-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    transition: width .4s ease;
+  }
+  .pr-pct {
+    width: 40px;
+    font-size: 12px;
+    font-weight: 800;
+    text-align: right;
+    color: var(--muted);
+  }
+  .pr-attempts {
+    width: 60px;
+    font-size: 11px;
+    font-weight: 700;
+    text-align: right;
+    color: var(--muted);
+    flex-shrink: 0;
+  }
+  .no-stats-msg {
+    text-align: center;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 700;
+    padding: 6px 0;
+  }
+
+  /* ── Stats screen ── */
+  #stats-screen { animation: fadeUp .4s ease both; }
+  .stats-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+  }
+  .stats-header h2 {
+    font-family: 'Fredoka One', cursive;
+    font-size: 24px;
+    color: var(--honey-dark);
+  }
+  .clear-stats-btn {
+    background: none;
+    border: 1.5px solid var(--border);
+    border-radius: 999px;
+    padding: 5px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--muted);
+    cursor: pointer;
+    font-family: 'Nunito', sans-serif;
+    transition: all .15s;
+  }
+  .clear-stats-btn:hover { border-color: var(--wrong); color: var(--wrong); }
+
+  .stats-overview {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+  .stat-ov-box {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 10px;
+    text-align: center;
+  }
+  .stat-ov-val {
+    font-family: 'Fredoka One', cursive;
+    font-size: 26px;
+    line-height: 1;
+    color: var(--honey-dark);
+  }
+  .stat-ov-lbl {
+    font-size: 10px;
+    font-weight: 800;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .5px;
+    margin-top: 4px;
+  }
+
+  .rounds-list { display: flex; flex-direction: column; gap: 10px; }
+  .round-entry {
+    background: var(--card);
+    border: 2px solid var(--border);
+    border-radius: 16px;
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .re-emoji { font-size: 26px; flex-shrink: 0; }
+  .re-info { flex: 1; min-width: 0; }
+  .re-title {
+    font-weight: 800;
+    font-size: 14px;
+    color: var(--text);
+  }
+  .re-sub {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 700;
+    margin-top: 2px;
+  }
+  .re-pct {
+    font-family: 'Fredoka One', cursive;
+    font-size: 22px;
+    flex-shrink: 0;
+  }
+  .re-pct.great { color: var(--correct); }
+  .re-pct.good  { color: var(--honey-dark); }
+  .re-pct.poor  { color: var(--wrong); }
+
+  .no-rounds-msg {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+    font-weight: 700;
+    font-size: 15px;
+  }
+
+  @media(max-width:480px){
+    .stats-overview { grid-template-columns: repeat(2,1fr); }
+  }
+
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="bee-logo">🐝</div>
+    <h1>Spelling Bee Quiz</h1>
+    <p class="subtitle">Spell it out loud, then type it in!</p>
+  </div>
+
+  <!-- GRADE SELECTOR / HOME -->
+  <div id="grade-screen">
+    <!-- Tab nav -->
+    <div class="tab-nav">
+      <button class="tab-btn active" id="tab-home-btn" onclick="switchTab('home')">🏠 Home</button>
+      <button class="tab-btn" id="tab-stats-btn" onclick="switchTab('stats')">📊 Statistics</button>
+    </div>
+
+    <!-- HOME TAB -->
+    <div id="tab-home">
+      <!-- Progress summary -->
+      <div class="home-progress">
+        <h3>📈 Your Progress</h3>
+        <div class="progress-rows" id="home-progress-rows">
+          <div class="no-stats-msg">Play a round to see your progress here!</div>
+        </div>
+      </div>
+    <div class="grade-grid">
+      <button class="grade-btn" onclick="startQuiz('grade7')">
+        <div class="badge">PSB</div>
+        <div class="label">Grade 7</div>
+        <div class="count">400 words · 40 per round</div>
+      </button>
+      <button class="grade-btn" onclick="startQuiz('grade8')">
+        <div class="badge">PSB</div>
+        <div class="label">Grade 8</div>
+        <div class="count">400 words · 40 per round</div>
+      </button>
+      <button class="grade-btn" onclick="startQuiz('twoBee')">
+        <div class="badge purple">SNSB</div>
+        <div class="label">Two Bee</div>
+        <div class="count">997 words · 40 per round</div>
+      </button>
+      <button class="grade-btn" onclick="startQuiz('threeBee')">
+        <div class="badge sky">SNSB</div>
+        <div class="label">Three Bee</div>
+        <div class="count">953 words · 40 per round</div>
+      </button>
+
+      <button class="final-prep-btn" onclick="startQuiz('finalPrep')">
+        <div class="fp-badge">🏆 All Lists Combined</div>
+        <span class="fp-label">🐝 Final Preparation</span>
+        <div class="fp-desc">Every 3rd word is from Grade 7 · the rest mix Grade 8, Two Bee &amp; Three Bee</div>
+        <div class="fp-pills">
+          <span class="fp-pill">Grade 7</span>
+          <span class="fp-pill">Grade 8</span>
+          <span class="fp-pill">Two Bee</span>
+          <span class="fp-pill">Three Bee</span>
+        </div>
+      </button>
+      </div>
+    </div><!-- end grade-grid -->
+    </div><!-- end tab-home -->
+
+    <!-- STATS TAB -->
+    <div id="tab-stats" class="hidden">
+      <div class="stats-header">
+        <h2>📊 Statistics</h2>
+        <button class="clear-stats-btn" onclick="clearStats()">Clear All</button>
+      </div>
+      <div class="stats-overview" id="stats-overview"></div>
+      <div class="rounds-list" id="rounds-list"></div>
+    </div>
+
+  </div><!-- end grade-screen -->
+
+  <!-- QUIZ SCREEN -->
+  <div id="quiz-screen" class="hidden">
+    <!-- Home button -->
+    <div style="display:flex;justify-content:flex-end;margin-bottom:6px;">
+      <button class="home-pill-btn" onclick="confirmHome()">🏠 Home</button>
+    </div>
+    <!-- HUD -->
+    <div class="hud">
+      <div class="hud-pill score-pill">
+        <div class="val" id="score-val">0</div>
+        <div class="lbl">Score</div>
+      </div>
+      <div class="hud-pill streak-pill">
+        <div class="val" id="streak-val">0🔥</div>
+        <div class="lbl">Streak</div>
+      </div>
+      <div class="hud-pill round-pill">
+        <div class="val" id="round-val">1</div>
+        <div class="lbl">Round</div>
+      </div>
+      <div class="hud-pill progress-pill">
+        <div class="lbl" id="prog-label">Word 1 of 20</div>
+        <div class="prog-bar"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+      </div>
+    </div>
+
+    <div id="streak-banner"></div>
+
+    <!-- CARD -->
+    <div class="card">
+      <div class="word-num" id="word-num">Word 1</div>
+      <div id="retry-badge" class="retry-badge hidden">🔄 Try Again!</div>
+      <span id="source-tag" class="source-tag hidden"></span>
+
+      <div class="speak-area">
+        <button class="speak-btn" id="speak-btn" onclick="speakWord()" title="Hear the word">🔊</button>
+        <div class="speak-info">
+          <div class="hint">Press 🔊 to hear the word, then spell it below.</div>
+          <div class="say-word" id="say-word">Click the button to begin!</div>
+        </div>
+      </div>
+
+      <!-- Accent toggle -->
+      <div class="accent-row">
+        <button class="accent-btn active" id="btn-us" onclick="setAccent('en-US')">🇺🇸 US English</button>
+        <button class="accent-btn" id="btn-gb" onclick="setAccent('en-GB')">🇬🇧 British English</button>
+      </div>
+
+      <div class="input-row">
+        <input type="text" id="spell-input" placeholder="Type your spelling here…" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="none" onkeydown="handleKey(event)">
+        <button class="submit-btn" onclick="checkSpelling()">Submit</button>
+      </div>
+
+      <div id="feedback"></div>
+    </div>
+  </div>
+
+  <!-- ROUND SUMMARY -->
+  <div id="summary-screen" class="hidden">
+    <div class="summary-card">
+      <div class="trophy" id="trophy-emoji">🏆</div>
+      <h2 id="summary-title">Round Complete!</h2>
+      <p id="summary-sub" style="color:var(--muted);font-weight:700;margin-top:6px;font-size:15px;"></p>
+      <div class="summary-stats">
+        <div class="stat-box">
+          <div class="sv" id="sum-correct" style="color:var(--correct)"></div>
+          <div class="sl">Correct</div>
+        </div>
+        <div class="stat-box">
+          <div class="sv" id="sum-wrong" style="color:var(--wrong)"></div>
+          <div class="sl">Wrong</div>
+        </div>
+        <div class="stat-box">
+          <div class="sv" id="sum-score" style="color:var(--honey-dark)"></div>
+          <div class="sl">Points</div>
+        </div>
+      </div>
+      <div class="missed-list" id="missed-list"></div>
+      <div class="summary-btn-row">
+        <button class="next-round-btn" onclick="nextRound()">▶ Next Round (Same Level)</button>
+        <button class="back-btn" onclick="goHome()">🏠 Home</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+
+// ═══════════════════════════════════════════
+//  STATS STORAGE
+// ═══════════════════════════════════════════
+const STORAGE_KEY = 'spellingBeeStats_v1';
+
+function loadStats() {
+  try {
+    return JSON.parse(localStorage.getItem(STORAGE_KEY)) || { rounds: [] };
+  } catch(e) { return { rounds: [] }; }
+}
+
+function saveStats(data) {
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); } catch(e) {}
+}
+
+function recordRound(grade, correct, wrong, missedWords) {
+  const data = loadStats();
+  const total = correct + wrong;
+  const pct = total ? Math.round((correct / total) * 100) : 0;
+  const labels = {
+    grade7: 'Grade 7', grade8: 'Grade 8',
+    twoBee: 'Two Bee', threeBee: 'Three Bee', finalPrep: 'Final Prep'
+  };
+  data.rounds.unshift({
+    ts: Date.now(),
+    grade,
+    label: labels[grade] || grade,
+    correct,
+    wrong,
+    total,
+    pct,
+    missed: missedWords.slice(0, 20) // store up to 20 missed words
+  });
+  // Keep last 200 rounds
+  if (data.rounds.length > 200) data.rounds = data.rounds.slice(0, 200);
+  saveStats(data);
+}
+
+function clearStats() {
+  if (confirm('Clear all statistics? This cannot be undone.')) {
+    saveStats({ rounds: [] });
+    renderHomeProgress();
+    renderStatsTab();
+  }
+}
+
+// ─── Home progress bars ───
+function renderHomeProgress() {
+  const data = loadStats();
+  const container = document.getElementById('home-progress-rows');
+  if (!container) return;
+
+  const grades = [
+    { key: 'grade7',   label: 'Grade 7',   color: '#F59E0B' },
+    { key: 'grade8',   label: 'Grade 8',   color: '#EF4444' },
+    { key: 'twoBee',   label: 'Two Bee',   color: '#8B5CF6' },
+    { key: 'threeBee', label: 'Three Bee', color: '#0EA5E9' },
+    { key: 'finalPrep',label: 'Final Prep',color: '#10B981' },
+  ];
+
+  const byGrade = {};
+  data.rounds.forEach(r => {
+    if (!byGrade[r.grade]) byGrade[r.grade] = { correct: 0, total: 0 };
+    byGrade[r.grade].correct += r.correct;
+    byGrade[r.grade].total  += r.total;
+  });
+
+  const played = grades.filter(g => byGrade[g.key]);
+  if (!played.length) {
+    container.innerHTML = '<div class="no-stats-msg">Play a round to see your progress here!</div>';
+    return;
+  }
+
+  container.innerHTML = played.map(g => {
+    const d = byGrade[g.key];
+    const pct = d.total ? Math.round((d.correct / d.total) * 100) : 0;
+    const rounds = data.rounds.filter(r => r.grade === g.key).length;
+    return `
+      <div class="progress-row">
+        <div class="pr-label">${g.label}</div>
+        <div class="pr-bar-wrap">
+          <div class="pr-bar-fill" style="width:${pct}%;background:${g.color}"></div>
+        </div>
+        <div class="pr-pct" style="color:${g.color}">${pct}%</div>
+        <div class="pr-attempts">${rounds} round${rounds!==1?'s':''}</div>
+      </div>`;
+  }).join('');
+}
+
+// ─── Stats tab ───
+function renderStatsTab() {
+  const data = loadStats();
+  const rounds = data.rounds;
+
+  // overview totals
+  const totalRounds  = rounds.length;
+  const totalCorrect = rounds.reduce((s,r) => s + r.correct, 0);
+  const totalWrong   = rounds.reduce((s,r) => s + r.wrong,   0);
+  const totalQ       = totalCorrect + totalWrong;
+  const overallPct   = totalQ ? Math.round((totalCorrect / totalQ) * 100) : 0;
+
+  const ov = document.getElementById('stats-overview');
+  if (ov) ov.innerHTML = `
+    <div class="stat-ov-box">
+      <div class="stat-ov-val">${totalRounds}</div>
+      <div class="stat-ov-lbl">Rounds</div>
+    </div>
+    <div class="stat-ov-box">
+      <div class="stat-ov-val">${totalQ}</div>
+      <div class="stat-ov-lbl">Words Attempted</div>
+    </div>
+    <div class="stat-ov-box">
+      <div class="stat-ov-val" style="color:var(--correct)">${totalCorrect}</div>
+      <div class="stat-ov-lbl">Correct</div>
+    </div>
+    <div class="stat-ov-box">
+      <div class="stat-ov-val" style="color:var(--honey-dark)">${overallPct}%</div>
+      <div class="stat-ov-lbl">Overall Accuracy</div>
+    </div>`;
+
+  const rl = document.getElementById('rounds-list');
+  if (!rl) return;
+
+  if (!rounds.length) {
+    rl.innerHTML = '<div class="no-rounds-msg">🐝 No rounds played yet.<br>Start a quiz to track your history!</div>';
+    return;
+  }
+
+  const gradeColors = {
+    grade7:'#F59E0B', grade8:'#EF4444',
+    twoBee:'#8B5CF6', threeBee:'#0EA5E9', finalPrep:'#10B981'
+  };
+
+  rl.innerHTML = rounds.map((r, idx) => {
+    const emoji = r.pct === 100 ? '🏆' : r.pct >= 80 ? '🌟' : r.pct >= 60 ? '👍' : '📚';
+    const pctClass = r.pct >= 80 ? 'great' : r.pct >= 60 ? 'good' : 'poor';
+    const color = gradeColors[r.grade] || '#F59E0B';
+    const date = new Date(r.ts);
+    const dateStr = date.toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'});
+    const timeStr = date.toLocaleTimeString('en-US',{hour:'2-digit',minute:'2-digit'});
+    const missedStr = r.missed && r.missed.length
+      ? `<div style="margin-top:5px;font-size:11px;color:var(--wrong)">Missed: ${r.missed.slice(0,8).join(', ')}${r.missed.length>8?' …':''}</div>`
+      : `<div style="margin-top:5px;font-size:11px;color:var(--correct)">No mistakes!</div>`;
+    return `
+      <div class="round-entry">
+        <div class="re-emoji">${emoji}</div>
+        <div class="re-info">
+          <div class="re-title">
+            <span style="display:inline-block;background:${color}22;color:${color};border-radius:999px;padding:1px 9px;font-size:11px;font-weight:800;margin-right:6px;">${r.label}</span>
+            Round · ${dateStr} ${timeStr}
+          </div>
+          <div class="re-sub">${r.correct}/${r.total} correct</div>
+          ${missedStr}
+        </div>
+        <div class="re-pct ${pctClass}">${r.pct}%</div>
+      </div>`;
+  }).join('');
+}
+
+// ─── Tab switching ───
+function switchTab(tab) {
+  const isHome = tab === 'home';
+  document.getElementById('tab-home').classList.toggle('hidden', !isHome);
+  document.getElementById('tab-stats').classList.toggle('hidden', isHome);
+  document.getElementById('tab-home-btn').classList.toggle('active', isHome);
+  document.getElementById('tab-stats-btn').classList.toggle('active', !isHome);
+  if (!isHome) renderStatsTab();
+}
+
+// ═══════════════════════════════════════════
+//  WORD BANKS  (sampled from the Excel DB)
+// ═══════════════════════════════════════════
+const WORDS = {
+  grade7: ["Abominable","Abysmal","Acacia","Accentuate","Accolade","Accrual","Acrylics","Adulation","Affectionately","Agitation","Albeit","Alluvial","Amateurish","Ambrosial","Amnesty","Anchorage","Animus","Annotate","Annuity","Annulment","Anonymity","Anticipatory","Antithesis","Aperture","Apotheosis","Apropos","Arbitrary","Arraign","Artesian","Artifice","Assiduous","Assure","Atrocious","Auditorium","Authenticate","Avarice","Banquet","Behemoth","Beneficent","Bermudas","Beseech","Besmirch","Billabong","Billiards","Billingsgate","Bittern","Blatant","Bodega","Bombastic","Bona fide","Bonsai","Bountiful","Bouquet","Braggart","Bravado","Brochure","Burgoo","Busby","Cabaret","Cadge","Caffeine","Calcify","Calumet","Cannoli","Capillary","Capstan","Capsule","Cardoon","Cartilage","Castigate","Castilian","Castor","Catalina","Catalyst","Cathode","Causal","Caustic","Caveat","Cayenne","Celestial","Cellophane","Cenotaph","Census","Cerebellum","Chancellor","Chateau","Chemise","Cherubic","Chevalier","Chihuahua","Chinook","Chintzy","Cholera","Cholesterol","Chortle","Chromosome","Chrysalis","Churros","Ciao","Cicada","Cincinnati","Circumflex","Cistern","Civet","Clandestine","Clarinet","Claustrophobia","Clearance","Clemency","Codswallop","Coercive","Cogently","Cohesive","Cohosh","Collision","Collocate","Commandeer","Compendium","Complacency","Complicit","Conceit","Concision","Conclave","Concoct","Concordance","Condensation","Conduit","Connivery","Consecrate","Constituent","Continuum","Contrite","Conundrum","Coptic","Corduroy","Coriander","Cornea","Cornel","Cornucopia","Corpulent","Corral","Corrosive","Credulity","Crocodile","Curator","Curmudgeon","Cushion","Cymbals","Debilitate","Dementia","Denizen","Denominator","Depredation","Derisive","Detritus","Dictum","Digression","Diligence","Discomfiture","Disparate","Disposition","Disrepair","Dissemble","Dissonance","Diurnal","Documentary","Domiciled","Dovecote","Dragoon","Dubiously","Duplicitous","Dynamite","Dystopia","Echelon","Echoed","Eclipse","Ectoplasm","Eerily","Electrode","Elegant","Emporium","Emulate","Emulsify","Encroach","Enervate","Enviable","Enzyme","Epitaphs","Epitome","Equanimity","Equilibrium","Equinox","Equivocate","Eradicate","Eschew","Establishment","Evaluate","Exercise","Exorbitant","Expunge","Exquisite","Extant","Extemporaneous","Extensive","Extinguish","Extracurricular","Extrapolate","Factitious","Fatuously","Feign","Fiscal","Flabbergast","Fleetness","Fluctuation","Fluency","Follicle","Fraudulent","Gastronome","Gazette","Gibbous","Globular","Gossamer","Grandeur","Gustatory","Guttural","Histrionic","Hostile","Hubris","Hypotenuse","Idyllic","Ignominious","Imminent","Immolate","Impediment","Impermeable","Indict","Indigent","Indolent","Inducement","Indulgent","Ineluctable","Infatuation","Inflammable","Inoculate","Inquisitor","Insulin","Intensify","Intersperse","Invective","Inviolable","Irritability","Isosceles","Judicious","Kleptocrat","Laceration","Languish","Latency","Legalese","Legitimately","Liaise","Limpkin","Linstock","Lithium","Lobotomy","Logarithmic","Lolled","Loquacious","Lorikeet","Lovage","Ludicrous","Lumen","Luxuriate","Machination","Mackerel","Macular","Mahogany","Maize","Malfeasance","Malinger","Mammalian","Mandrill","Marring","Matriculation","McCoy","Medusa","Mellifluous","Mendacity","Merely","Merino","Mezzanine","Millisecond","Minutiae","Misconstrue","Mocha","Modular","Mollify","Moratorium","Moribund","Mortician","Muchacha","Munich","Mylar","Nautilus","Necessity","Nectarine","Neuropathy","Nitrate","Nominal","Noxious","Obelisk","Obstreperous","Occultation","Oculus","Olfactory","Opalescence","Ornithology","Pachyderm","Pagoda","Pantheon","Papyrus","Pariah","Pathos","Pedantry","Peruse","Phlegmatic","Piety","Pituitary","Plague","Plethora","Pollutant","Pomposity","Populace","Portrait","Posterity","Postural","Praxis","Preeminent","Prehensile","Preliminary","Prima donna","Privet","Procrastinate","Prolix","Propinquity","Prosperous","Provenance","Provincial","Pumice","Pungent","Purification","Putrescent","Pyrite","Quandary","Quirky","Raucous","Recriminatory","Rejuvenate","Reminiscent","Replete","Reticulated","Rhombus","Rudiments","Rustication","Sagacious","Sashay","Sciatica","Scythe","Simultaneity","Solitaire","Spasmodic","Speculate","Spoonerism","Squeamish","Stampede","Sternum","Submersible","Succulent","Superstitious","Supplicate","Surplus","Suspicion","Syllabus","Syndicate","Tedious","Tensile","Thievery","Vantage","Venerable","Versatile","Vicarious","Viceroy","Vignette","Virulence","Vis-a-vis","Volatile","Wallaby","Wilco","Wolfsbane","Zoetic","Zurna"],
+  grade8: ["Abattoir","Abeyance","Absorptive","Abundance","Accelerates","Accordance","Allelopathy","Almoner","Ammonite","Anagrams","Anaphylaxis","Anathema","Anecdote","Anemone","Annexation","Anodyne","Apocalypse","Appositive","Apprentice","Appurtenances","Aquiclude","Arachnophagous","Artillery","Ascetic","Aspersions","Asphyxiate","Atmospheric","Atrocity","Attache","Auklet","Aureole","Aurora","Autophagy","Avocations","Avuncular","Badinage","Badminton","Ballyhooed","Balsamic","Baronetcy","Bayonet","Bellatrix","Bellwether","Benison","Bhangra","Bibliopegist","Bilious","Bloviate","Bouffant","Bourgeois","Breviloquence","Brigands","Bucolic","Burgundy","Cabochon","Calamitous","Calumny","Carapace","Cartouches","Cassock","Castellated","Catachresis","Catarrh","Catastrophic","Celerity","Cemetery","Cephalopod","Chandeliers","Chicanery","Cicerone","Clavichord","Coalescence","Codicil","Coiffure","Coincidence","Colossal","Commodore","Concierge","Condescendingly","Conflagration","Connoisseur","Consanguine","Conspicuous","Constabulary","Contaminated","Contumelious","Coppice","Cormorant","Corrigenda","Cozen","Culminate","Cummerbund","Cygnet","Cypress","Deliquescent","Dengue","Denouement","Denouncement","Depilatory","Desultorily","Deuterium","Diastole","Diluents","Dirigible","Discriminating","Disquisition","Draconian","Drudgery","Drumlin","Du jour","Duchy","Dudgeon","Durango","Durrie","Dysgraphia","Edenic","Efflux","Effrontery","El nino","Embolus","Embouchure","Embroidery","Emeritus","Emissary","Emollient","Emolument","Emphatic","En masse","Endeavour","Enervating","Ennui","Ensilage","Ensnarement","Ensued","Epidural","Epithet","Epoch","Ermine","Errata","Erubescent","Escritoire","Esplanade","Espousal","Etude","Ex libris","Excelsior","Excruciating","Execrable","Exogenous","Expatiated","Expeditionary","Exposure","Expugnable","Extenuation","Extrapolate","Facsimile","Fajitas","Fanfaronade","Farcical","Fardel","Farina","Farkleberry","Fealty","Fecund","Fecundity","Fibula","Fictile","Ficus","Financiers","Finial","Fipple","Firkin","Fixity","Flambe","Fleche","Fortuitous","Framboise","Franciscan","Frazil","Frisson","Frittata","Frontispiece","Froufrou","Froward","Fucoid","Fugue","Fulgent","Fulminate","Functionary","Garrulous","Geiger","Gentian","Genuflect","Germinate","Grotesque","Guarantor","Habiliments","Halcyon","Hallucinations","Haughty","Heirloom","Helium","Hemorrhage","Hermeneutics","Hesitate","Heuristic","Himalayan","Hirsute","Hominin","Horologist","Hydrangea","Hydroponic","Hypogeous","Iambic","Ibuprofen","Ichthyosaurus","Idiosyncratic","Ikebana","Illicitly","Imbroglio","Immortality","Impermeable","Implicative","Impoverish","Impresario","Impugn","Inadvertent","Incarnadine","Inchoate","Incitive","Incompetent","Incomprehensible","Inconceivable","Incongruous","Incorrigibles","Incubate","Incunabula","Inerrancy","Infectious","Insouciance","Instinctive","Interminableness","Internecine","Interpolated","Interred","Interstices","Intimation","Intriguing","Inveighed","Jacaranda","Jalapeno","Jambalaya","Jaundiced","Jicama","Jiggery-pokery","Jitney","Jocularity","Jubilant","Julienne","Jurassic","Juvenilia","Kaiser","Kanji","Krypton","Kugel","Kung Pao","Labefaction","Labyrinthine","Laity","Lambkin","Lanolated","Lantana","Lapidary","Largesse","Larnax","Lassitude","Latrine","Laureate","Lavender","Legato","Leonine","Levees","Leviathan","Lichenous","Limned","Limousine","Limpa","Limpet","Litigious","Loupe","Luculent","Machiavellian","Madagascar","Malign","Mandible","Marinate","Massacres","Mediterranean","Melee","Millinery","Monocle","Morbidity","Neophyte","Nomacy","Nonvolatile","Nuance","Nuciform","Nuisance","Obdurate","Obsolete","Oeuvre","Otiose","Palaver","Pamphlet","Panegyric","Parabola","Paraffin","Paraplegic","Parenthetical","Paroxysm","Particulate","Peacenik","Pecuniary","Penurious","Peripheral","Permutation","Persiflage","Phishing","Phulkari","Pierre","Pilferer","Pinnate","Pirouetted","Plagiarism","Plantain","Plenipotentiary","Plutonomy","Podunk","Politick","Polydactyly","Polypeptide","Pomato","Potentialities","Predilection","Prestidigitation","Proclamation","Promulgate","Propensity","Proprioceptive","Pseudonymous","Puerilely","Pulmonary","Quatrefoil","Raillery","Recusant","Reluctant","Repartee","Rheostat","Rheumatic","Sangfroid","Satiety","Silhouetted","Smorgasbord","Solecism","Somnolent","Squadron","Stereotypical","Strenuous","Succussion","Supercilious","Surcease","Syncope","Tarpaulin","Telegnosis","Thoroughbred","Torturous","Tranquil","Transience","Transparencies","Tremulous","Truculently","Tumulus","Tyrannical","Unconscionable","Unilaterally","Unpropitious","Unscrupulous","Upsilon","Vagabond","Vanguard","Variegated","Vehemence","Vengeance","Verandah","Verisimilitude","Vermicelli","Vestigial","Vincible","Vitreous","Vulpine"],
+  twoBee: ["Acadians","Adirondack","Alexandria","Anjou","Asgard","Asiago","Astur","Aten","Bavarian cream","Belgravia","Bellatrix","Berber","Brandywine","Brigadoon","Broccolini","Bundt","Cassandra","Castilian","Celsius","Cheshire cat","Chihuahua","Cincinnati","Conestoga","Coptic","Corinthian","Cretaceous","Dalmatian","Dianthus","Disneyfication","Doppler","Dorking","Ecuador","Edwardian","Evactor","FLOTUS","Farsi","Ficus","Florentine","Franciscan","Freudian","Gallic","Gemini","Goliath","Gothamite","Gregorian","Halifax","Hathor","Hawaiian","Hitchcockian","Holocaust","Holstein","Honolulu","Hungary","Icarian","Iroquois","Isle Royale","Jurassic","Kildare","MIDI","Mesopotamian","Michaelmas","Miranda","Motrin","Munich","Mylar","Namibian","Neapolitan","Newfoundland","Norovirus","Nostradamus","Oceanian","Odysseus","Orion","Osloite","Paleozoic","Panama","Pierre","Pisces","Plumeria","Podunk","Pomeranian","QWERTY","Realtor","Requiem","Romano","Rubicon","Shenandoah","Shetland","Sirius","Spaniel","Styrofoam","Sumatran","Tasmanian","Tejano","Thailand","Tinseltown","Truckee","Ukrainian","Vatican","Vulcan","Walter Mitty","Yorkshire","Yoruba","aberration","ablation","ablaut","abnegation","abominable","abrogate","abscess","abscond","absolution","abstemious","accentuate","accrual","acerbity","achromatic","acoustic","acquiesce","acral","acuity","acumen","acupuncture","adjugate","adjure","adolescence","adulation","advertisement","advocatory","aerobics","affable","affeer","affianced","affiliate","affluent","affogato","afghan","aficionado","agalma","agate","agave","agelicism","aggrandizement","aglossal","agnail","agonistic","agoraphobia","aikido","aioli","albeit","alembroth","alimentation","allergenic","allocable","allonym","alluvial","alma mater","alpestrine","althorn","amalgam","ambiguous","ambrosial","ammonite","ammunition","amygdala","anabolic","anachronism","anaglyphy","analects","analepsis","analgesia","anatomical","anchorage","ancillary","anemic","anent","anglophile","anhinga","anicca","anionic","anise","ankh","anneal","annuity","annulment","anodyne","anole","anonymity","anorak","anserine","antacid","antagonistic","anthropomorphic","antipathy","antiquarian","antithesis","anxiety","aperture","apiary","aporia","apothecary","apotheosis","apparatus","approbatory","aqueduct","aqueous","aquiclude","arbitrary","arboretum","archetype","arduous","argot","arietta","armaments","armature","armistice","arpeggio","arraign","arrearage","arrieros","art brut","artesian","artifice","asado","ascension","ascertain","ascetic","aspish","assailant","assiduous","assumption","assure","asthmatic","astigmatism","astral","astringent","astrobleme","asylum","ataxia","atlatl","atrabilious","atresia","attache","attributive","attrition","aubergine","auburn","aughts","augment","auklet","aureole","auricular","aurora","auspices","austere","avarice","avifauna","avuncular","bacteriolytic","ballyhooed","balsamic","bandicoot","bango","bannock","baronetcy","basilica","beatific","beguile","bellwether","benison","bereavement","beret","bermudas","beseech","besieged","besmirch","bethesda","bibliopegist","bicameral","bifurcate","bilaterian","bilbo","billabong","billingsgate","biltong","binomial","biomimicry","birria","bittern","blastema","blastogenesis","blatant","bloviate","bodega","bodkin","boffin","boiserie","boisterous","bona fide","bonobo","boomslang","boondoggle","borough","bouffant","bowsprit","braille","bravado","breviloquence","brockage","brogue","bromide","brontophobia","bruja","bruxism","bubonic","buffa","bulgogi","bulgur","bulwark","buoyancy","bureau","burglarious","burgoo","busby","cabaret","cacao","cacophonous","cadge","caduceus","caducity","caftan","calcify","calendula","callow","calumet","calypso","cambio","cameist","campanology","cancion","candelabrum","cannoli","cantankerous","capillary","capnometer","capricious","capstan","capsule","carbohydrates","carcass","cardoon","caricature","carnage","carnassial","carnitas","carnitine","cartilage","cassock","castellated","castigate","castor","catadromous","catalepsy","catalina","catalyst","cathect","cathode","cattalo","caudex","causal","caustic","cauterize","cavalcade","cayenne","cellophane","cenotaph","centennial","cerebellum","cetology","chamberlain","chancellor","chaperonage","charcuterie","charismatic","chateau","chemise","chevalier","chide","chimera","chinook","chintzy","cholera","cholesterol","chrysalis","chrysolite","chupacabra","churchianity","cicada","circadian","circuitous","circumflex","civet","cladistics","cladogram","clairvoyance","clandestine","clarion","clavichord","clemency","cloture","coalescence","coaxation","cochin","cochlear","codswallop","coercive","coeval","cogently","cogitation","cognizant","cohesive","cohosh","coiffure","colic","collectanea","collegiality","collimate","collude","colocate","comminatory","commiserative","commissioner","commodious","commove","compendium","con forza","concision","conclave","concordance","condign","conduit","confabulation","congeniality","conglutinant","connivery","consecrate","consecutive","consequent","constabulary","consternation","constituent","consul","conticent","contiguous","continuous","continuum","contrariwise","contrivance","contumelious","coqui","cordillera","corduroy","coriander","corm","cornea","cornel","cornucopia","corollary","coroner","corral","corroborate","corrosive","corsage","cortex","cotyledon","cozen","credence","credulity","creel","crepuscular","crescive","cribbage","cribble","cribo","crinoline","crith","cruciferous","cryogenic","cudgel","cum laude","cumbersome","cumulus","curie","curmudgeon","cutis","cyanosis","cybernetics","cygnet","cynicism","dactylic","damascened","dandle","danseur","danta","darnel","dashiki","daubster","davenport","deathin","debilitate","debutante","deceitful","deceleron","decennial","deciduous","decimation","declamatory","declension","declination","decurion","defiant","deglaciation","deja vu","delectable","deleterious","deliquesce","deltoidal","dementia","demerits","demographics","demonstrative","demulcent","denominator","depose","depreciate","depredation","deprivation","derelict","derisive","derivative","deserter","desertification","desolate","desuetude","detritus","diacritic","diadem","dialysis","diaspora","diathermy","diatonic","diatribe","diaulos","dietetic","dihedral","dilapidated","diligence","diluent","dimorphism","diocese","diptych","dirigible","discombobulate","discountenance","discreetly","discretionary","disembogue","disjunct","disparate","disproportionate","dissemble","dissonance","distraught","dodecahedron","dogana","doldrums","dolma","dolmen","domesticity","domiciled","domineering","dopamine","dowager","dowdy","dromic","druid","drumlin","drupiferous","du jour","duplicitous","durango","dysgraphia","dyspeptic","dystopia","ebullience","eburnean","echidna","ectoplasm","educand","efface","effervescent","efflux","effraction","effusive","eggcorn","egress","embolus","embryo","emeritus","eminent","emissary","emulsify","en masse","encomium","ensconced","ensued","entente","environs","epenthesis","epidermis","epidural","episcopal","epithet","epoch","equinox","equivalent","equivocate","eradicate","ergo","ermine","errata","erroneous","erstwhile","erubescent","eructation","escarpment","eschew","espousal","etude","eucalyptus","eucrasia","euphonious","europium","eustress","evacuees","evanescent","evo-devo","evzone","ex libris","exaugural","excelsior","excision","execrable","exeunt","exiguous","existential","exodus","exogenous","exorbitant","expatiate","expectorant","expose","exposition","expostulate","expugnable","expunge","extant","extemporaneous","extravasate","extrorse","facetious","facile","factitious","facundity","fajitas","farcical","fardel","farkleberry","farthingale","fastuous","fatuously","fealty","feckless","fecund","feign","fenestrated","fenster","fervorous","festooned","feudalism","fiat","fibula","fictile","fiduciary","finial","fipple","firkin","fjeld","flagon","flambe","flaneur","flauta","flavedo","fleche","flittern","floribunda","floruit","fluoride","focaccia","follicle","fontina","forbivorous","fortissimo","frass","fratority","fraudulent","frazil","frison","fritillary","frittata","froufrou","froward","fructiferous","frugivore","fucoid","fugue","fulminate","funambulist","fungible","furcula","fusiform","fussbudget","galapago","gambit","ganache","gasiform","gastronome","gaudery","gaur","gelatinous","genealogical","geniture","genome","geocaching","geriatric","germane","gibbous","gingivitis","gladiatorial","glazier","glissando","glossolalia","gluttonous","gnathic","gnocchi","goji berry","golem","gossamer","grande dame","grandiloquent","grandrelle","graticule","gravimetry","gravitas","grazioso","greaves","gressorial","grissino","groats","grobian","grotesqueness","grouse","gubernatorial","gudgeon","gules","gullibility","gumption","habeas corpus","habiliments","hackneyed","hadith","hagiographer","hallucinate","haplography","harangue","harbinger","harrier","hauberk","hauteur","hawok","hegemony","heleoplankton","heliacal","hennery","heptad","hermeneutics","hermetically","heterochromia","heterophony","hetman","heuristic","hibernaculum","hierurgical","hinoki","hipsterism","histrionics","hoity-toity","holmium","hologram","holotype","homeostasis","homester","homiletics","humerus","humidistat","hummock","hydriotaphia","hydrocortisone","hydrophobia","hypochondria","hypogeous","hypotenuse","hyrax","ibex","ibuprofen","idiosyncratic","illative","illicitly","illustrious","immolate","immortality","impasse","impasto","impecunious","impediment","imperious","impetus","implacable","implicative","imponderabilia","impoverish","imprecatory","impresario","impromptu","incessant","incinerate","incisiform","incitive","inclement","incompetent","incubate","indemnity","indicia","indict","indigent","indistinguishable","indolent","inducement","ineffable","ineluctable","ineptitude","inerrancy","ingenuous","ingratiate","inimical","inoculate","insignia","instigate","insufflator","interred","interrogative","intersperse","inveterate","inviolable","iridescent","irrevocable","jackal","jactance","jadeite","jalapeno","jambalaya","jarl","jaundiced","jeepney","jettison","jicama","jiggery-pokery","jimberjawed","jingoism","jitney","jocularity","joie de vivre","judicious","julienne","juvenilia","juxtapose","kaiser","kanban","kanji","karst","kerchief","kinesiology","kiskadee","klippe","koto","krausen","krypton","kufi","kugel","kung pao","labroid","labyrinthine","laconic","lacustrine","laity","lambently","lambkin","languorous","lanolated","lantana","larceny","largesses","larnax","lassitude","latigo","laudatory","lavender","legalese","legato","legerity","lemniscus","leviathan","liaise","lidocaine","limned","limpa","limpet","limpid","limpkin","lingua franca","linnet","linstock","literatim","lithium","lithophone","litmus","lobectomy","lobotomy","locavore","loch","logographic","lolled","longitude","lorikeet","lossy","lousicide","lovage","luculent","ludicrous","lumen","luthier","lutrine","luxuriate","macadam","machicolation","machination","macular","malady","malapropism","malevolent","malfeasance","malinger","mano a mano","manumit","marginalia","marimba","marring","marsupial","mastodon","matriculation","mawkish","mea culpa","mecca","medusa","megalomaniac","melamine","melee","melismatic","mendacious","mendicity","meningitis","mephitic","merganser","meridian","merino","mesial","metaplasia"],
+  threeBee: ["Achernar","Aegilops","Aesir","Aglaia","Ahuehuete","Ahura Mazda","Aitutakian","Alfven","Anno Hegirae","Antigua","Apabhramsa","Apistogramma","Apostolici","Appaloosa","Aramaic","Ardhamagadhi","Ardipithecus","Asura","Barnumesque","Bartokian","Barylambda","Baucis","Beauceron","Beaux arts","Beche-de-Mer","Beowulf","Bernoulli effect","Bessemer","Bezier curve","Boise","Bolognese","Bosc","Braeburn","Bunyanesque","Burkinabe","Caerphilly","Camembert","Caracas","Carrickmacross","Casimir effect","Castalia","Charon","Darjeeling","Deimos","Delmarva Peninsula","Dene","Deseret","Devanagari","Djibouti","Dubhe","Dubuque","Dvorak","Egeria","Enoch Arden","Equatoguinean","Erewhonian","Eris","Esau","Euroclydon","Fatimid","Feldenkrais","Firbolg","Formica","Furneaux","Gaia","Galahad","Gaspesian","Geatish","Gippsland","Gondwana","Groenendael","Gruyere","Guarnerius","Guidonian","Gurmukhi","Hamtramck","Herodotean","Hessian","Hippolyta","Hsia","Huallaga","Humboldt","Iceni","Inugsuk","Inuk","Ishihara test","Jahiliya","Jumada","Jungian","Kannada","Keplerian","Kitksan","Kjeldahl","Koine","Kuiper Belt","Kutani","La Tene","Latinxua","Llullaillaco","Lupercalia","MOOC","Makgadikgadi Pans","Mandelbrot set","Manu","Marathi","Menaia","Merak","Metonic cycle","Mirach","Muzak","Nabal","Naugahyde","Ner Tamid","Nethinim","Nicoise","Novanglian","Oaxaca","Oort cloud","Orinoco","Ouagadougou","Panathenaea","Panchen Lama","Parmentier","Patripassianism","Philistine","Phobos","Plantagenet","Ponzi","Promethean","Pythagorean","Pyxis","Quaoar","Quito","Quonset","Rastafarian","Rayleigh wave","Robigalia","Ryeland","Ryukyu","Sagittarius","Sangamon","Saoshyant","Sapporo","Sawan","Sbrinz","Schedar","Sfax","Shawwal","Shiba Inu","Sir Roger de Coverley","Skeltonic","Strelitzia","Strigolniki","Sufi","Svengali","Tchefuncte","Tegucigalpa","Terre Haute","Teutonic","Theravada","Thomism","Tillamook","Tok Pisin","Typhoean","Ushuaia","Waf","Wampanoag","Wensleydale","Zamboni","Zanni","Zdarsky tent","Zyzomys","a fond","a la grecque","ab aeterno","abaculus","abomasum","abraum","acacia","accordatura","aceituna","acerola","acetaminophen","acetone","acharya","acicula","acidophilus","acoel","acrogeria","acropachy","ad nauseam","adieu","adscititious","aegrotat","aerocele","aerophilatelic","aes rude","aethalium","affiche","ageusia","agitprop","agrypnia","ahimsa","ahuatle","ailanthus","aileron","ailette","aistopod","ajimez","akaryote","akkum","alate","alcarraza","alleluiatic","allochroous","almuerzo","alouatte","alpargata","altazimuth","amaryllis","amertoy","amour propre","amphistylar","amuse-gueule","anabathmoi","anaphylaxis","anathema","ancien regime","andouille","anemone","angiitis","aniseikonia","anomaliped","anosognosia","antenatus","ape-ape","apercu","aphasia","apocryphal","apophyge","appetitost","apres","ardoise","arenaceous","aretalogy","as nas","ascites","aspidistra","astaxanthin","astilbe","asylee","attacca","au bleu","au courant","au jus","avgolemono","azotea","azulejo","baccate","bagwyn","bahr","bailiwick","balata","balbriggan","baleen","banh mi","bas-relief","batamote","battue","bauxite","bavardage","beaumontage","beccafico","becquerel","ben trovato","berceuse","bergere","betise","betony","bhangra","bhikshuni","bibelot","bibimbap","bisbigliando","bismillah","blatherskite","blottesque","bobolink","boniface","bordereaux","boucle","boudin","bouillon","boulevardier","boutade","bozzetto","brouhaha","brume","bruschetta","buccal","bunuelo","burelage","burgee","ca'canny","cabochon","cabotage","cacaxte","cachexia","cacoethes","caesious","cahiers","caique","cairn","caisson","calabash","calamondin","calenture","calo","calusar","calvities","camarilla","canaille","cantatrice","caprifig","carcajou","carnifices","carrageenan","cartouches","caryatid","catachresis","cataphora","catarrh","catjang","cavalletti","caveola","cecidium","cephalopod","cermet","certiorari","chalaza","champignon","chastushka","chasuble","chauve-souris","cheongsam","chevre","chevrotain","chopine","chorten","choucroute","cienaga","ciliopathy","cioppino","cire perdue","cirri","clerihew","cobalamin","coccygeal","cochineal","colcannon","colloque","colluctation","colporteur","colubrine","concatenate","concours","connoisseur","consanguine","consigliere","conteur","contrapposto","contretemps","copernicium","corrigenda","corybantic","coterie","cotoneaster","coulibiac","coulisse","coulrophobia","coup de grace","courgette","couverture","creances","crokinole","croquembouche","croquignole","croustade","cryptozoa","cushag","cynocephali","daguerreotype","darmstadtium","de rigueur","decastich","degauss","demitasse","demode","demurrage","dentifrice","derring-do","desiccate","dghaisa","dhole","dhurrie","diapason","diaphanous","doxycycline","dragee","drahthaar","duello","duxelles","dvandva","dysphasia","ecchymosis","echelon","echinoderm","edamame","effete","effleurage","eisteddfod","elan","eleemosynary","eluate","embouchure","emollient","emolument","emphysema","en arriere","enoki","epideictic","epinicion","epistemology","epixylous","ergatogyne","erythroblast","escarole","escheator","esclandre","espadrille","espalier","espial","estancia","estovers","estrepe","ethylene","etouffee","eudiometer","exchequer","faipule","farfalle","farouche","farrago","fatshedera","fauchard","fellahin","ferruginous","fete champetre","fetticus","fibromyalgia","flehmen","force majeure","frabjous","fracas","funori","furan","furuncle","gabarit","gabbro","gaffe","gaillardia","galatea","galena","gallivat","gambol","gasthaus","gattine","gegenschein","gelilah","gendarme","genet","gesellschaft","giallolino","ginglymus","glabella","glacis","glengarry","gliriform","glyceraldehyde","goondie","graywacke","griot","guan","guapena","guayabera","guerite","guichet","gyascutus","gyokuro","gypsophila","halala","halcyon","hangul","haupia","hebdomadal","hei-tiki","hellebore","hemorrhage","hennin","henotheism","hepatectomy","hirsute","hoi polloi","holobenthic","hominin","homoscedasticity","hordeolum","houppelande","huerta","hutia","hypaethral","hyssop","hysteresis","hysteron proteron","ichthyology","icosahedron","ikebana","immie","in medias res","in nuce","in silico","incunabula","inglenook","insouciance","integument","internecine","interregnum","isagoge","ivermectin","jai alai","janthina","jasmone","je ne sais quoi","jerboa","jocote","joropo","kakapo","kaleidoscope","kalimba","kalopanax","kangri","kapparah","katakana","katana","kathakali","kentledge","kerril","kichel","kipuka","kiva","koh-i-noor","koji","korrigan","krewe","kriegspiel","kwashiorkor","kyphoplasty","laccolith","lanceolate","langrage","lebensraum","leberwurst","lebkuchen","lecithin","lefse","lierre","ligas","lilliputian","limacon","lobscouse","loggia","logodaedaly","logothete","lokelani","louche","loupe","luftmensch","lunulae","macchiato","macigno","mackinaw","macushla","mademoiselle","maillot","majuscule","malaise","mandorla","mandragora","mange-tout","mangonel","marcel","marcescent","maringouin","martinoe","mascarpone","massig","mediobrome","medulla","megrims","meiosis","mele","meringue","micellar","microfiche","millegrain","miombo","miscible","mittimus","moiety","moline","mondegreen","moraine","morion","mortadella","motherumbung","mozo","muesli","mufti","muktuk","muliebrity","myeloma","nacelle","nahcolite","naricorn","naumachia","neem","neophyte","nescience","ni-Vanuatu","nidicolous","nimiety","niminy-piminy","nisi","nisus","nival","niveau","nodosity","notturno","noumenon","nouveau","nyctinasty","obeisant","oeuvre","ogival","olecranon","onomatopoeia","onychorrhexis","oolite","oopuhue","oppidan","ormolu","orogeny","orpheon","oryx","ostium","oud","outre","oviparous","oxyacetylene","paella","pahoehoe","palaver","palooka","pampootie","panacea","panettone","panjandrum","pannose","pappardelle","parallax","pareidolia","parquet","parterre","parti pris","pas seul","pasilla","pastitsio","patois","pejorate","pekoe","perciatelli","perianth","petechia","philopatry","phloem","phlox","photovoltaic","piatti","piccata","pierrot","piloncillo","pinniped","pistou","pitanga","pneumatocyst","pochoir","podagra","podotheca","point d'appui","polyandry","portugais","porwigle","pot-au-feu","pothos","potpourri","pou sto","poudre B","prajna","pralltriller","pratique","presidio","pret-a-porter","prion","promyshlennik","pruritus","psalmody","pschent","psoriasis","ptyxis","pudibund","pulvillus","pylorus","qiyas","quasar","quattrocento","quokka","quonk","raclette","rafflesia","railleur","rajpramukh","rapparee","rapprochement","realpolitik","recamier","redingote","rembrandt","rennet","renvoi","rescissible","reveille","rhododendron","rhyton","rinceau","risorgimento","risposta","rissole","rocaille","roi fain\u00e9ant","rond de jambe","rondeau","rooseveltite","rosemaling","roseola","rouille","rubaiyat","rubefacient","ruelle","runcible spoon","rupicolous","ruscus","rutabaga","ryas","saccharide","saeta","sakura","salmagundi","samsara","sangfroid","sanglier","sannyasi","savoir faire","scaberulous","scagliola","schefflera","schnecken","schwegel","sciatica","sciolistic","sclaff","scobiform","scrofula","seine","selah","semaphore","seraya","serin","serval","sesquipedalian","sessile","seton","sforzando","silique","skaamoogs","skerrick","smriti","soiree","sororal","sorrel","sostenuto","sous vide","spiedini","spodumene","sprechstimme","sravaka","stevedore","stretto","stroganoff","struthious","stupa","sturnine","stygian","styptic","succes fou","succorance","supercilious","surreptitious","svarabhakti","swainsona","sybaritic","synanthrope","syncope","taal","tachycardia","tachyon","taedium vitae","tam-o'-shanter","tamari","tambour","tanager","tandoori","tannined","taoiseach","tapetum","tarpaulin","taurine","telamon","teledu","telegnosis","temalacatl","tempeh","teneramente","terai","teraphim","teratism","terra nullius","tessitura","thalassic","theca","thesmothete","thimerosal","thuluth","tic douloureux","tichodrome","tikka","tikkun","tilleul","tinamou","tinnient","tintinnabulary","tiramisu","tmesis","toccata","toey","toggenburg","toile","tomahawk","tomalley","tonsillitis","topazolite","toque","toreutics","torii","toril","tourelle","tournedos","towhee","trichinosis","triduum","trillado","triskelion","tristeza","trochee","trompe l'oeil","trotteur","trous-de-loup","trouvaille","tryptophan","tsukupin","tullibee","tusche","ubi sunt","ubiquinone","ullage","ululate","unakite","unguiculate","uraeus","urushiol","usufruct","valvata","varicella","veloute","verisimilitude","vermeil","vexillologist","viaticum","vicissitudes","vigneron","vignette","vilipend","villanelle","villi","vinaceous","vitiate","vituperative","vizierial","wabeno","wahine","wapiti","weka","weltschmerz","wentletrap","whippoorwill","whydah","wigan","witch of Agnesi","wushu","xerogel","xiphophyllous","xyloglyphy","yakitori","yosenabe","yttriferous","yuga","yuloh","zacate","zaibatsu","zapateado","zemi","zimocca","zortzico","zugzwang"]
+};
+
+// ═══════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════
+let state = {
+  wordBank: [],       // [{word, source}]
+  queue: [],          // [{word, source}] for this round
+  retryQueue: [],     // words to re-test (strings)
+  retryCountdown: {}, // word -> rounds until retry
+  currentWord: null,
+  currentSource: null,
+  round: 1,
+  score: 0,
+  streak: 0,
+  bestStreak: 0,
+  roundCorrect: 0,
+  roundWrong: 0,
+  roundMissed: [],
+  wordIndex: 0,
+  totalWords: 0,
+  accent: 'en-US',
+  hasSpoken: false,
+  voices: [],
+  grade: null,
+  isFinalPrep: false
+};
+
+const ROUND_SIZE = 40;
+const RETRY_AFTER = 4;
+
+// ═══════════════════════════════════════════
+//  SPEECH
+// ═══════════════════════════════════════════
+function loadVoices() {
+  state.voices = window.speechSynthesis.getVoices();
+}
+window.speechSynthesis.onvoiceschanged = loadVoices;
+loadVoices();
+
+function getVoice(accent) {
+  const voices = window.speechSynthesis.getVoices();
+  if (accent === 'en-GB') {
+    return voices.find(v => v.lang === 'en-GB') ||
+           voices.find(v => v.lang.startsWith('en-GB')) ||
+           voices.find(v => v.name.toLowerCase().includes('british')) ||
+           voices.find(v => v.lang.startsWith('en')) || null;
+  }
+  return voices.find(v => v.lang === 'en-US') ||
+         voices.find(v => v.lang.startsWith('en-US')) ||
+         voices.find(v => v.lang.startsWith('en')) || null;
+}
+
+// Google Dictionary audio cache
+const _audioCache = {};
+
+function speakWord(force) {
+  if (!state.currentWord) return;
+  window.speechSynthesis.cancel();
+  state.hasSpoken = true;
+  document.getElementById('say-word').textContent = '🔊 Listening…';
+  const btn = document.getElementById('speak-btn');
+  btn.classList.add('speaking');
+
+  const word = state.currentWord.toLowerCase().replace(/\s+/g, '_');
+  // Only try Google audio for en-US accent
+  if (state.accent === 'en-US') {
+    tryGoogleAudio(word, btn);
+  } else {
+    speakFallback(btn);
+  }
+}
+
+function tryGoogleAudio(word, btn) {
+  // Google gstatic dictionary audio (US pronunciation)
+  const url = `https://ssl.gstatic.com/dictionary/static/sounds/oxford/${word}--_us_1.mp3`;
+
+  if (_audioCache[word]) {
+    playAudioEl(_audioCache[word], btn);
+    return;
+  }
+
+  const audio = new Audio(url);
+  audio.crossOrigin = 'anonymous';
+
+  audio.addEventListener('canplaythrough', () => {
+    _audioCache[word] = audio;
+    playAudioEl(audio, btn);
+  }, { once: true });
+
+  audio.addEventListener('error', () => {
+    // fallback to browser TTS
+    speakFallback(btn);
+  }, { once: true });
+
+  // Timeout in case no event fires (e.g. CORS silent fail)
+  const timeout = setTimeout(() => {
+    if (btn.classList.contains('speaking')) {
+      speakFallback(btn);
+    }
+  }, 2500);
+
+  audio.addEventListener('canplaythrough', () => clearTimeout(timeout), { once: true });
+  audio.addEventListener('error', () => clearTimeout(timeout), { once: true });
+
+  audio.load();
+}
+
+function playAudioEl(audio, btn) {
+  audio.currentTime = 0;
+  const playPromise = audio.play();
+  if (playPromise) {
+    playPromise.then(() => {
+      audio.onended = () => {
+        btn.classList.remove('speaking');
+        clearSayLabel();
+      };
+    }).catch(() => {
+      btn.classList.remove('speaking');
+      speakFallback(btn);
+    });
+  }
+}
+
+function speakFallback(btn) {
+  if (!state.currentWord) return;
+  const utter = new SpeechSynthesisUtterance(state.currentWord);
+  utter.lang = state.accent;
+  utter.rate = 0.85;
+  utter.pitch = 1;
+  const voice = getVoice(state.accent);
+  if (voice) utter.voice = voice;
+  utter.onend = () => { btn.classList.remove('speaking'); clearSayLabel(); };
+  utter.onerror = () => { btn.classList.remove('speaking'); clearSayLabel(); };
+  window.speechSynthesis.speak(utter);
+}
+
+function clearSayLabel() {
+  const el = document.getElementById('say-word');
+  if (el && el.textContent === '🔊 Listening…')
+    el.textContent = 'Type your spelling below and submit!';
+}
+
+function setAccent(a) {
+  state.accent = a;
+  document.getElementById('btn-us').classList.toggle('active', a === 'en-US');
+  document.getElementById('btn-gb').classList.toggle('active', a === 'en-GB');
+  if (state.hasSpoken) speakWord(); // replay in new accent
+}
+
+// ═══════════════════════════════════════════
+//  GAME LOGIC
+// ═══════════════════════════════════════════
+function shuffle(arr) {
+  const a = [...arr];
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+function startQuiz(grade) {
+  state.grade = grade;
+  state.score = 0;
+  state.streak = 0;
+  state.bestStreak = 0;
+  state.round = 1;
+  state.retryQueue = [];
+  state.retryCountdown = {};
+  state.isFinalPrep = (grade === 'finalPrep');
+
+  if (state.isFinalPrep) {
+    // Build a merged bank: every 3rd slot = grade7, rest rotate among g8/twoBee/threeBee
+    const g7  = shuffle(WORDS.grade7).map(w => ({ word: w, source: 'g7' }));
+    const g8  = shuffle(WORDS.grade8).map(w => ({ word: w, source: 'g8' }));
+    const two = shuffle(WORDS.twoBee).map(w => ({ word: w, source: 'two' }));
+    const thr = shuffle(WORDS.threeBee).map(w => ({ word: w, source: 'thr' }));
+
+    // Interleave: positions 0,1 from others pool, position 2 from g7 (0-indexed: idx%3===2)
+    const others = interleaveThree(g8, two, thr);
+    const merged = [];
+    let g7i = 0, oi = 0;
+    const total = Math.min(g7.length * 3, others.length + g7.length);
+    for (let i = 0; i < total; i++) {
+      if ((i + 1) % 3 === 0) {
+        // every 3rd word (positions 3,6,9…) = grade 7
+        if (g7i < g7.length) merged.push(g7[g7i++]);
+      } else {
+        if (oi < others.length) merged.push(others[oi++]);
+      }
+    }
+    state.wordBank = merged;
+  } else {
+    state.wordBank = shuffle(WORDS[grade]).map(w => ({ word: w, source: grade }));
+  }
+
+  beginRound();
+}
+
+// Interleave three arrays evenly, cycling through them
+function interleaveThree(a, b, c) {
+  const result = [];
+  const maxLen = Math.max(a.length, b.length, c.length);
+  for (let i = 0; i < maxLen; i++) {
+    if (i < a.length) result.push(a[i]);
+    if (i < b.length) result.push(b[i]);
+    if (i < c.length) result.push(c[i]);
+  }
+  return result;
+}
+
+function beginRound() {
+  state.roundCorrect = 0;
+  state.roundWrong = 0;
+  state.roundMissed = [];
+  state.wordIndex = 0;
+
+  // Build this round's 20 words from the bank
+  const start = (state.round - 1) * ROUND_SIZE;
+  let slice = state.wordBank.slice(start, start + ROUND_SIZE);
+  // If bank exhausted, reshuffle source and restart
+  if (slice.length === 0) {
+    if (state.isFinalPrep) {
+      // rebuild final prep bank
+      startQuiz('finalPrep');
+      return;
+    }
+    state.wordBank = shuffle(WORDS[state.grade]).map(w => ({ word: w, source: state.grade }));
+    slice = state.wordBank.slice(0, ROUND_SIZE);
+  }
+  // Pad if short
+  if (slice.length < ROUND_SIZE && state.wordBank.length >= ROUND_SIZE) {
+    slice = shuffle(state.wordBank).slice(0, ROUND_SIZE);
+  }
+  state.queue = slice;
+  state.totalWords = state.queue.length;
+
+  hide('grade-screen'); hide('summary-screen');
+  show('quiz-screen');
+  updateHUD();
+  nextWord();
+}
+
+function nextWord() {
+  // tick down retry countdowns and inject if ready
+  Object.keys(state.retryCountdown).forEach(w => {
+    state.retryCountdown[w]--;
+    if (state.retryCountdown[w] <= 0) {
+      // re-insert with same source as originally tracked
+      const src = state.retrySource && state.retrySource[w] ? state.retrySource[w] : (state.grade || 'g7');
+      state.queue.splice(state.wordIndex + 1, 0, { word: w, source: src });
+      delete state.retryCountdown[w];
+    }
+  });
+
+  if (state.wordIndex >= state.queue.length) {
+    showSummary();
+    return;
+  }
+
+  const item = state.queue[state.wordIndex];
+  state.currentWord = item.word;
+  state.currentSource = item.source;
+  state.hasSpoken = false;
+  state.wordIndex++;
+
+  const isRetry = state.retryQueue.includes(state.currentWord);
+
+  document.getElementById('word-num').textContent = `Word ${state.wordIndex}`;
+  document.getElementById('say-word').textContent = 'Click the button to hear the word!';
+  document.getElementById('spell-input').value = '';
+  document.getElementById('spell-input').className = '';
+  document.getElementById('feedback').style.display = 'none';
+  document.getElementById('streak-banner').style.display = 'none';
+
+  const rb = document.getElementById('retry-badge');
+  if (isRetry) { rb.classList.remove('hidden'); } else { rb.classList.add('hidden'); }
+
+  // Source tag — only show in Final Prep
+  const st = document.getElementById('source-tag');
+  if (state.isFinalPrep) {
+    const labels = { g7:'Grade 7', g8:'Grade 8', two:'Two Bee', thr:'Three Bee' };
+    st.textContent = labels[state.currentSource] || '';
+    st.className = `source-tag ${state.currentSource}`;
+    st.classList.remove('hidden');
+  } else {
+    st.classList.add('hidden');
+  }
+
+  document.getElementById('spell-input').focus();
+  updateHUD();
+
+  // auto-speak after short delay
+  setTimeout(speakWord, 400);
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter') checkSpelling();
+}
+
+function checkSpelling() {
+  const input = document.getElementById('spell-input').value.trim();
+  if (!input) { document.getElementById('spell-input').focus(); return; }
+
+  const correct = state.currentWord;
+  const isCorrect = input.toLowerCase() === correct.toLowerCase();
+  const fb = document.getElementById('feedback');
+
+  if (isCorrect) {
+    state.roundCorrect++;
+    const pts = streakBonus();
+    state.score += pts;
+    state.streak++;
+    if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+
+    // remove from retry queue if present
+    state.retryQueue = state.retryQueue.filter(w => w !== correct);
+    delete state.retryCountdown[correct];
+
+    document.getElementById('spell-input').className = 'correct-flash';
+    fb.className = 'feedback-correct';
+    fb.innerHTML = `✅ Correct! <strong>+${pts} point${pts !== 1 ? 's' : ''}</strong>${state.streak >= 3 ? ` <span style="color:var(--purple)">🔥 ${state.streak} streak!</span>` : ''}`;
+    fb.style.display = 'block';
+
+    showStreakBanner();
+    spawnSparks(document.getElementById('speak-btn'));
+
+    updateHUD();
+    setTimeout(nextWord, 1400);
+
+  } else {
+    state.roundWrong++;
+    state.streak = 0;
+    if (!state.roundMissed.includes(correct)) state.roundMissed.push(correct);
+
+    // schedule retry — remember source so re-insertion preserves it
+    if (!state.retryCountdown[correct]) {
+      state.retryQueue.push(correct);
+      state.retryCountdown[correct] = RETRY_AFTER;
+      if (!state.retrySource) state.retrySource = {};
+      state.retrySource[correct] = state.currentSource;
+    }
+
+    document.getElementById('spell-input').className = 'wrong-flash';
+    fb.className = 'feedback-wrong';
+    fb.innerHTML = `❌ Not quite! The correct spelling is: <br><span class="correct-word">${correct}</span><br><button class="next-word-btn" onclick="nextWord()">Next Word →</button>`;
+    fb.style.display = 'block';
+
+    updateHUD();
+    // No auto-advance — student must click Next Word
+  }
+}
+
+function streakBonus() {
+  return 1; // flat 1 point per correct answer, no streak bonus
+}
+
+function showStreakBanner() {
+  const msgs = {
+    3:  '🔥 3 in a row!', 5: '⚡ 5 streak!', 7: '🌟 7 streak!',
+    10: '🏆 10 streak!!', 15: '👑 15 STREAK!!!', 20: '🚀 20 streak!!!!'
+  };
+  const s = state.streak;
+  if (msgs[s]) {
+    const el = document.getElementById('streak-banner');
+    el.textContent = msgs[s];
+    el.style.display = 'block';
+  }
+}
+
+function updateHUD() {
+  document.getElementById('score-val').textContent = state.score;
+  document.getElementById('streak-val').textContent = state.streak + (state.streak >= 3 ? '🔥' : '');
+  document.getElementById('round-val').textContent = state.round;
+
+  const done = Math.min(state.wordIndex, state.totalWords);
+  const pct = state.totalWords ? (done / state.totalWords) * 100 : 0;
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prog-label').textContent = `Word ${done} of ${state.totalWords}`;
+}
+
+// ═══════════════════════════════════════════
+//  ROUND SUMMARY
+// ═══════════════════════════════════════════
+function showSummary() {
+  window.speechSynthesis.cancel();
+  hide('quiz-screen');
+  show('summary-screen');
+
+  const pct = Math.round((state.roundCorrect / (state.roundCorrect + state.roundWrong)) * 100) || 0;
+  let trophy = '⭐';
+  let title = 'Round Complete!';
+  if (pct === 100) { trophy = '🏆'; title = 'Perfect Round!'; confettiBurst(); }
+  else if (pct >= 80) { trophy = '🌟'; title = 'Excellent Work!'; }
+  else if (pct >= 60) { trophy = '👍'; title = 'Good Effort!'; }
+  else { trophy = '📚'; title = 'Keep Practising!'; }
+
+  const modeLabel = state.isFinalPrep ? 'Final Preparation' :
+    { grade7:'Grade 7', grade8:'Grade 8', twoBee:'Two Bee', threeBee:'Three Bee' }[state.grade] || '';
+
+  document.getElementById('trophy-emoji').textContent = trophy;
+  document.getElementById('summary-title').textContent = title;
+  document.getElementById('summary-sub').textContent =
+    `${modeLabel} · Round ${state.round} · ${state.roundCorrect}/${state.roundCorrect + state.roundWrong} correct (${pct}%)`;
+  document.getElementById('sum-correct').textContent = state.roundCorrect;
+  document.getElementById('sum-wrong').textContent = state.roundWrong;
+  document.getElementById('sum-score').textContent = state.score;
+
+  // detailed word list
+  const totalQ = state.roundCorrect + state.roundWrong;
+
+  const ml = document.getElementById('missed-list');
+  if (state.roundMissed.length) {
+    ml.innerHTML = '<h3>Words to Review</h3>' +
+      state.roundMissed.map(w => `<span class="missed-word">${w}</span>`).join('');
+  } else {
+    ml.innerHTML = '<p style="color:var(--correct);font-weight:700;font-size:15px;">🎉 No mistakes this round!</p>';
+  }
+
+  // Save round to stats storage
+  const gradeKey = state.isFinalPrep ? 'finalPrep' : state.grade;
+  recordRound(gradeKey, state.roundCorrect, state.roundWrong, state.roundMissed);
+}
+
+function nextRound() {
+  state.round++;
+  // if we've exhausted the bank, rebuild
+  if ((state.round - 1) * ROUND_SIZE >= state.wordBank.length) {
+    if (state.isFinalPrep) {
+      // rebuild merged bank fresh
+      const g7  = shuffle(WORDS.grade7).map(w => ({ word: w, source: 'g7' }));
+      const g8  = shuffle(WORDS.grade8).map(w => ({ word: w, source: 'g8' }));
+      const two = shuffle(WORDS.twoBee).map(w => ({ word: w, source: 'two' }));
+      const thr = shuffle(WORDS.threeBee).map(w => ({ word: w, source: 'thr' }));
+      const others = interleaveThree(g8, two, thr);
+      const merged = [];
+      let g7i = 0, oi = 0;
+      const total = Math.min(g7.length * 3, others.length + g7.length);
+      for (let i = 0; i < total; i++) {
+        if ((i + 1) % 3 === 0) {
+          if (g7i < g7.length) merged.push(g7[g7i++]);
+        } else {
+          if (oi < others.length) merged.push(others[oi++]);
+        }
+      }
+      state.wordBank = merged;
+      state.round = 1;
+    } else {
+      state.wordBank = shuffle(WORDS[state.grade]).map(w => ({ word: w, source: state.grade }));
+      state.round = 1;
+    }
+  }
+  beginRound();
+}
+
+function goHome() {
+  window.speechSynthesis.cancel();
+  state = { ...state, score:0, streak:0, round:1, grade:null, isFinalPrep:false, retrySource:{} };
+  hide('quiz-screen'); hide('summary-screen');
+  show('grade-screen');
+  switchTab('home');
+  renderHomeProgress();
+}
+
+function confirmHome() {
+  if (confirm('Go back to the home screen? Your current round progress will be lost.')) {
+    goHome();
+  }
+}
+
+// ═══════════════════════════════════════════
+//  VISUAL FX
+// ═══════════════════════════════════════════
+function spawnSparks(target) {
+  const rect = target.getBoundingClientRect();
+  const colors = ['#F59E0B','#10B981','#8B5CF6','#0EA5E9','#EF4444'];
+  for (let i = 0; i < 8; i++) {
+    const s = document.createElement('div');
+    s.className = 'spark';
+    const angle = (i / 8) * 2 * Math.PI;
+    const dist = 40 + Math.random() * 40;
+    const tx = `translate(${Math.cos(angle)*dist}px, ${Math.sin(angle)*dist}px)`;
+    s.style.cssText = `left:${rect.left + rect.width/2}px;top:${rect.top + rect.height/2}px;
+      background:${colors[i%colors.length]};--tx:${tx};
+      animation-duration:${0.4+Math.random()*0.4}s;position:fixed;`;
+    document.body.appendChild(s);
+    setTimeout(() => s.remove(), 800);
+  }
+}
+
+function confettiBurst() {
+  const colors = ['#F59E0B','#EF4444','#10B981','#8B5CF6','#0EA5E9','#EC4899','#F97316'];
+  for (let i = 0; i < 80; i++) {
+    const el = document.createElement('div');
+    el.className = 'confetti-piece';
+    el.style.cssText = `
+      left:${Math.random()*100}vw;
+      background:${colors[Math.floor(Math.random()*colors.length)]};
+      width:${6+Math.random()*8}px;height:${6+Math.random()*8}px;
+      animation-duration:${2+Math.random()*2}s;
+      animation-delay:${Math.random()*0.5}s;
+      border-radius:${Math.random()>0.5?'50%':'2px'};
+    `;
+    document.body.appendChild(el);
+    setTimeout(() => el.remove(), 4000);
+  }
+}
+
+function show(id) { document.getElementById(id).classList.remove('hidden'); }
+function hide(id) { document.getElementById(id).classList.add('hidden'); }
+
+// Initialise progress on load
+renderHomeProgress();
+</script>
+</body>
+</html>
